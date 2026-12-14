@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actuarial &amp; Monte Carlo Risk Visualizer</title>
+<meta name="description" content="Interactive Monte Carlo simulator for retirement ruin, actuarial reserves, project NPV and mortgage stress tests. Runs entirely in your browser. English / 中文.">
+<meta name="theme-color" content="#0B111C">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Actuarial &amp; Monte Carlo Risk Visualizer">
+<meta property="og:description" content="Interactive Monte Carlo simulator for retirement ruin, actuarial reserves, project NPV and mortgage stress tests. Runs entirely in your browser.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/i18n.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/vendor/jspdf.umd.min.js"></script>
+</head>
+<body><div id="splash"><div class="sp-in">
+<svg class="sp-mark" viewBox="0 0 48 48"><path class="a" pathLength="1" stroke-width="3.4" d="M15 10.5 V37.5"/><path class="b" pathLength="1" stroke-width="2" d="M15 11.5 C29 9.5 38.5 16.5 38.5 24 C38.5 31.5 29 38.5 15 36.5"/><path class="c" pathLength="1" stroke-width="2.4" d="M15 24 C25 24 31 24 35.5 24"/><circle cx="36" cy="24" r="2.6"/></svg>
+<div class="sp-word">Dylio <span>Lab</span></div><div class="sp-sub">ACTUARIAL · MONTE CARLO RISK ENGINE</div>
+<svg id="spFan" viewBox="0 0 320 90" preserveAspectRatio="none"></svg>
+<div class="sp-log" id="spLog"></div><div class="sp-bar"><i id="spBar"></i></div><div class="sp-skip">click to skip</div>
+</div></div>
+
+<script src="assets/js/splash.js"></script>
+
+<header class="app-header">
+  <div class="brand-row">
+    <div class="brand-lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="dl-mark" aria-hidden="true">
+  <rect x="1" y="1" width="46" height="46" rx="12" fill="#0F1826" stroke="#232D40" stroke-width="1.5"/>
+  <path d="M15 24 C23 22.5 30 19.5 36 15.2 C37.6 17.8 38.4 21 38.4 24 C38.4 27 37.6 30.2 36 32.8 C30 28.5 23 25.5 15 24 Z" fill="#46C7B8" fill-opacity="0.22"/>
+  <path d="M15 24 C24 23.3 30 21.8 36.8 19.6 M15 24 C24 24.7 30 26.2 36.8 28.4" fill="none" stroke="#46C7B8" stroke-opacity="0.5" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M15 11.5 C29 9.5 38.5 16.5 38.5 24 C38.5 31.5 29 38.5 15 36.5" fill="none" stroke="#46C7B8" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round"/>
+  <path d="M15 10.5 V37.5" fill="none" stroke="#46C7B8" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M15 24 C25 24 31 24 35.5 24" fill="none" stroke="#46C7B8" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="36" cy="24" r="2.6" fill="#D9A441"/>
+</svg><div class="brand-title"><span class="brand-eyebrow">Dylio <b>Lab</b></span>
+      Actuarial &amp; Financial Probability Simulator
+      <small>Actuarial &amp; Monte Carlo Risk Visualizer — Monte Carlo Engine · Gompertz Mortality · Fat-Tail Risk Modeling</small>
+    </div></div>
+    <div class="brand-clock mono" id="clockReadout">SIMULATION ENGINE READY</div>
+    <button class="export-btn lang-btn" id="btnLang" type="button" data-no-i18n title="Language / 语言" aria-label="Language / 语言">中文</button>
+    <button class="export-btn tour-help" id="btnTour" type="button">? Guide</button>
+    <div class="theme-box"><select id="selTheme" class="text-input" title="Colour theme"><option value="ink">Teal Ink</option><option value="midnight">Midnight Blue</option><option value="emerald">Emerald</option><option value="violet">Violet</option><option value="amber">Amber</option><option value="rose">Rose</option><option value="light">Light</option></select><input type="color" id="accentPick" title="Custom accent colour"></div>
+    <div class="brand-clock mono" id="globalCounterBadge" style="display:none;color:var(--teal);"></div>
+  </div>
+  <div class="scenario-tabs" id="scenarioTabs"></div>
+</header>
+
+<div class="app-body">
+  <!-- ============ Left control panel ============ -->
+  <aside class="panel" id="panel">
+
+    <div class="panel-section">
+      <div class="panel-section-title">Display Unit</div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Currency</span></div>
+        <select id="selCurrency">
+          <option value="USD">$ US Dollar (USD)</option>
+          <option value="MYR">RM Malaysian Ringgit (MYR)</option>
+          <option value="CNY">¥ Chinese Yuan (CNY)</option>
+          <option value="SGD">S$ Singapore Dollar (SGD)</option>
+          <option value="EUR">€ Euro (EUR)</option>
+          <option value="GBP">£ British Pound (GBP)</option>
+          <option value="JPY">¥ Japanese Yen (JPY)</option>
+          <option value="HKD">HK$ Hong Kong Dollar (HKD)</option>
+          <option value="AUD">A$ Australian Dollar (AUD)</option>
+          <option value="CUSTOM">Custom symbol…</option>
+        </select>
+        <input class="text-input" id="customCurrencyInput" placeholder="Enter a custom currency symbol, e.g. Rp" style="display:none;margin-top:8px;">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <div class="field-label-row"><span class="field-label">Number Format</span></div>
+        <div class="seg-control" id="numberStyleControl">
+          <div class="seg-btn" data-style="cn">CN Units (万 / 亿)</div>
+          <div class="seg-btn active" data-style="intl">International (K / M / B)</div>
+        </div>
+        <div class="hint">This only changes how numbers are displayed — it does not affect any calculation or slider range.</div>
+<div class="toggle-row" style="margin:14px 0 8px"><span class="field-label">Real terms (today’s money)</span><label class="switch"><input type="checkbox" id="chkReal"><span class="slider-toggle"></span></label></div><div class="field"><div class="field-label-row"><span class="field-label">General inflation for real terms</span><span class="field-value mono" id="valGInfl">—</span></div><input type="range" id="sldGInfl" min="0" max="12" step="0.1"></div><div class="hint">Deflates every path by this rate before analysis, so thresholds and targets are in today’s money. Not applied to NPV (already discounted).</div>
+      </div>
+    </div>
+
+    <div class="panel-section" id="customLabelsSection" style="display:none;">
+      <div class="panel-section-title">Custom Variable Naming</div>
+      <input class="custom-label-input" id="customLabelInitial" placeholder="Label for the initial amount field">
+      <input class="custom-label-input" id="customLabelOutflow" placeholder="Label for the annual cash outflow/inflow field">
+      <input class="custom-label-input" id="customLabelOutput" placeholder="Label for the core risk metric (e.g. Probability of Ruin)">
+      <div class="field" style="margin-top:12px"><div class="field-label-row"><span class="field-label">Risk event is triggered when…</span></div>
+<select id="evtSel"><option value="ruin">value touches ≤ threshold at any time</option><option value="end_negative">final value ends below threshold</option><option value="end_positive">final value ends above threshold</option></select></div>
+<div class="field"><div class="field-label-row"><span class="field-label">Threshold / target value</span></div><input class="text-input" id="thrIn" value="0" placeholder="0, 2m, 500k"></div>
+<div class="toggle-row"><span class="field-label">Longevity: ruin only counts while alive</span><label class="switch"><input type="checkbox" id="chkLong"><span class="slider-toggle"></span></label></div>
+<div class="hint">Savings goal? Choose “ends below threshold” and set the threshold to your target — the gauge then shows the probability of missing it. Use a negative withdrawal for contributions. Rename variables above; the engine is the same.</div>
+    </div>
+
+    <div class="panel-section" id="formulaSection" style="display:none;">
+      <div class="panel-section-title">Underlying Formula Type</div>
+      <select id="formulaType">
+        <option value="retirement">General Cash-Flow Model (savings, withdrawals, any pot of money)</option>
+        <option value="insurance">Actuarial Reserve Model (with Mortality)</option>
+        <option value="npv">Discounted Cash Flow Model (Cumulative NPV)</option>
+        <option value="mortgage">Debt Amortization Model (Balance Evolves with Rate)</option>
+      </select>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Core Financial Parameters</div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <span class="field-label" id="lblInitial">Initial Assets</span>
+          <span class="field-value mono" id="valInitial">—</span>
+        </div>
+        <input type="range" id="sldInitial" min="100000" max="50000000" step="50000">
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <span class="field-label" id="lblReturn">Mean Annual Return</span>
+          <span class="field-value mono" id="valReturn">—</span>
+        </div>
+        <input type="range" id="sldReturn" min="-5" max="20" step="0.1">
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <span class="field-label" id="lblVol">Annual Volatility</span>
+          <span class="field-value mono" id="valVol">—</span>
+        </div>
+        <input type="range" id="sldVol" min="0.5" max="45" step="0.5">
+      </div>
+
+      <div class="field" id="fieldOutflow">
+        <div class="field-label-row">
+          <span class="field-label" id="lblOutflow">Annual Withdrawal / Payout</span>
+          <span class="field-value mono" id="valOutflow">—</span>
+        </div>
+        <input type="range" id="sldOutflow" min="0" max="4000000" step="5000">
+      </div>
+
+      <div class="field" id="fieldInflation">
+        <div class="field-label-row">
+          <span class="field-label" id="lblInflation">Inflation Rate</span>
+          <span class="field-value mono" id="valInflation">—</span>
+        </div>
+        <input type="range" id="sldInflation" min="0" max="12" step="0.1">
+      </div>
+    </div>
+
+    <div class="panel-section" id="npvSection" style="display:none"><div class="panel-section-title">Project Extras</div><div class="field"><div class="field-label-row"><span class="field-label">Terminal / sale value (final year)</span><span class="field-value mono" id="valTerminal">—</span></div><input type="range" id="sldTerminal" min="0" max="50000000" step="50000"></div><div class="field"><div class="field-label-row"><span class="field-label">Ramp-up years to full cash flow (0 = off)</span><span class="field-value mono" id="valRamp">—</span></div><input type="range" id="sldRamp" min="0" max="10" step="1"></div><div class="field"><div class="field-label-row"><span class="field-label">Tax on cash inflows (%)</span><span class="field-value mono" id="valTax">—</span></div><input type="range" id="sldTax" min="0" max="50" step="0.5"></div><div class="hint">Ramp and tax apply to the default cash-flow path; yearly schedule values are used exactly as typed.</div></div>
+<div class="panel-section" id="schedSection">
+<div class="panel-section-title">Year-by-Year Schedule</div>
+<div class="toggle-row"><span class="field-label">Different return / cash flow each year</span><label class="switch"><input type="checkbox" id="chkSched"><span class="slider-toggle"></span></label></div>
+<div id="schedBody" style="display:none"><div class="hint" id="schedHint"></div>
+<div style="display:flex;gap:8px;margin:8px 0"><button class="export-btn" id="btnSchedFill" style="flex:1;justify-content:center">Prefill</button><button class="export-btn" id="btnSchedClear" style="flex:1;justify-content:center">Clear</button></div>
+<div class="sched-wrap"><table id="schedTable"></table></div>
+<textarea id="schedPaste" class="text-input" rows="3" placeholder="Paste from Excel — two columns: Return%  CashFlow (one row per year, from Yr 1). One column = cash flow only."></textarea>
+<button class="export-btn" id="btnSchedPaste" style="width:100%;justify-content:center;margin-top:6px">Apply pasted rows</button></div>
+</div>
+<div class="panel-section" id="insuranceSection" style="display:none;">
+      <div class="panel-section-title">Mortality Model · Gompertz</div>
+
+      <div class="toggle-row">
+        <span class="field-label">Gompertz–Makeham Assumption</span>
+        <label class="switch">
+          <input type="checkbox" id="chkMakeham">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Starting Age</span><span class="field-value mono" id="valStartAge">—</span></div>
+        <input type="range" id="sldStartAge" min="30" max="90" step="1">
+      </div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">α (Base Force of Mortality)</span><span class="field-value mono" id="valGAlpha">—</span></div>
+        <input type="range" id="sldGAlpha" min="0.00001" max="0.0006" step="0.00001">
+      </div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">β (Mortality Growth Rate)</span><span class="field-value mono" id="valGBeta">—</span></div>
+        <input type="range" id="sldGBeta" min="0.05" max="0.13" step="0.001">
+      </div>
+      <div class="field" id="fieldMakehamA" style="display:none;">
+        <div class="field-label-row"><span class="field-label">A (Constant Accidental Hazard)</span><span class="field-value mono" id="valMakehamA">—</span></div>
+        <input type="range" id="sldMakehamA" min="0" max="0.01" step="0.0001">
+      </div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Number of Policies</span><span class="field-value mono" id="valNumPolicies">—</span></div>
+        <input type="range" id="sldNumPolicies" min="10" max="5000" step="10">
+      </div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Average Benefit per Policy</span><span class="field-value mono" id="valBenefit">—</span></div>
+        <input type="range" id="sldBenefit" min="10000" max="2000000" step="10000">
+      </div>
+      <div class="toggle-row"><span class="field-label">Reduce policies as deaths occur</span><label class="switch"><input type="checkbox" id="chkDecr"><span class="slider-toggle"></span></label></div>
+      <div class="toggle-row"><span class="field-label">Random death counts (mortality risk)</span><label class="switch"><input type="checkbox" id="chkStoch"><span class="slider-toggle"></span></label></div>
+      <div class="hint">Deaths are expected-value by default; switch on random death counts (normal approx. to Binomial) to add pure mortality risk on top of investment risk. Not a substitute for a full life table.</div>
+<div class="toggle-row"><span class="field-label">Use custom life table (qx)</span><label class="switch"><input type="checkbox" id="chkLT"><span class="slider-toggle"></span></label></div>
+<div id="ltBody" style="display:none"><textarea id="ltPaste" class="text-input" rows="4" placeholder="Paste rows: age, qx  (e.g. 65, 0.0112)"></textarea><div class="toggle-row" style="margin-top:8px"><span class="field-label">Values are per 1,000</span><label class="switch"><input type="checkbox" id="chkLTk"><span class="slider-toggle"></span></label></div><div style="display:flex;gap:8px"><button class="export-btn" id="btnLTApply" style="flex:1;justify-content:center">Apply table</button><button class="export-btn" id="btnLTGomp" style="flex:1;justify-content:center">Fill from Gompertz</button></div><div class="hint" id="ltStatus">Paste any official table (e.g. your regulator’s) — the Gompertz sliders are bypassed while it is on.</div></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Simulation Distribution</div>
+      <div class="seg-control" id="distControl">
+        <div class="seg-btn" data-dist="normal">Normal</div>
+        <div class="seg-btn" data-dist="t">Fat-Tail (t)</div>
+        <div class="seg-btn" data-dist="lognormal">Log-Normal</div>
+      </div>
+      <div class="field" id="fieldTDF" style="margin-top:14px;">
+        <div class="field-label-row"><span class="field-label">t-Distribution Degrees of Freedom (lower = fatter tails)</span><span class="field-value mono" id="valTDF">—</span></div>
+        <input type="range" id="sldTDF" min="3" max="30" step="1">
+        <div class="hint">Lower degrees of freedom raise the odds of extreme (black-swan) market shocks.</div>
+      </div>
+      <div class="hint" style="margin-top:8px;">Model assumption: annual returns are i.i.d. — no mean reversion or historical correlation is modeled. This is a parametric scenario simulation and typically produces more conservative results than a real historical backtest.</div>
+    </div>
+
+    <div class="panel-section" id="benchmarkSection">
+      <div class="panel-section-title">Risk-Free Benchmark</div>
+      <div class="toggle-row">
+        <span class="field-label">Overlay benchmark line on chart</span>
+        <label class="switch">
+          <input type="checkbox" id="chkBenchmark">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+      <div id="benchmarkControls" style="display:none;">
+        <div class="field">
+          <div class="field-label-row"><span class="field-label">Reference Country / Asset</span></div>
+          <select id="selBenchmarkCountry">
+            <option value="MY_EPF">Malaysia EPF (historical avg ≈5.5%)</option>
+            <option value="MY_FD">Malaysia Fixed Deposit / OPR (≈3.0%)</option>
+            <option value="SG_CPF">Singapore CPF OA (≈4.0%)</option>
+            <option value="CN_DEPOSIT">China 5-Year Treasury / CD (≈2.0%)</option>
+            <option value="US_TREASURY">US 10-Year Treasury (≈4.5%)</option>
+            <option value="UK_GILT">UK Gilts (≈4.2%)</option>
+            <option value="CUSTOM">Custom rate…</option>
+          </select>
+        </div>
+        <div class="field" id="fieldBenchmarkCustom" style="display:none;">
+          <div class="field-label-row"><span class="field-label">Custom Annual Rate</span><span class="field-value mono" id="valBenchmarkCustom">—</span></div>
+          <input type="range" id="sldBenchmarkCustom" min="0" max="10" step="0.1">
+        </div>
+        <div class="hint">The benchmark reruns the same cash-flow formula with a fixed, deterministic rate (no volatility), for comparing "what if there were no market volatility, only this rate." Rates are approximate historical references, not live data — for illustrative comparison only.</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Run Controls</div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Number of Simulations</span><span class="field-value mono" id="valNSims">—</span></div>
+        <input type="range" id="sldNSims" min="1000" max="10000" step="500">
+      </div>
+      <div class="field">
+        <div class="field-label-row"><span class="field-label">Time Horizon (Years)</span><span class="field-value mono" id="valYears">—</span></div>
+        <input type="range" id="sldYears" min="5" max="50" step="1">
+      </div>
+      <div class="panel-section-title" style="margin-top:6px">Stress Test</div><div class="field"><div class="field-label-row"><span class="field-label">Market shock in year (0 = off)</span><span class="field-value mono" id="valCrashYr">—</span></div><input type="range" id="sldCrashYr" min="0" max="50" step="1"></div><div class="field"><div class="field-label-row"><span class="field-label">Shock size (return hit, %)</span><span class="field-value mono" id="valCrashPct">—</span></div><input type="range" id="sldCrashPct" min="0" max="80" step="1"></div><div class="hint">Sequence-of-returns test: subtracts this from that year’s return (mortgage: adds to the rate; NPV: cuts cash-flow growth).</div>
+      <div class="toggle-row"><span class="field-label">Lock random seed (stable while dragging)</span><label class="switch"><input type="checkbox" id="chkLock"><span class="slider-toggle"></span></label></div>
+      <div class="field"><input class="text-input" id="seedIn" placeholder="Seed number"></div>
+      <button class="run-btn" id="btnRecompute">Re-run Simulation ↻</button>
+      <div class="calc-badge" id="calcBadge">—</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Parameter Snapshots</div>
+      <button class="export-btn" id="btnSaveSnapshot" style="width:100%; justify-content:center;">+ Save Current Snapshot</button>
+      <div class="hint">Keeps up to 3 snapshots for side-by-side comparison of different assumptions; a comparison table appears below the charts.</div>
+    </div>
+
+  </aside>
+
+  <!-- ============ Right content area ============ -->
+  <main>
+
+    <div class="card fanchart-card">
+      <div class="section-heading">
+        <h2 id="fanchartTitle">Asset Trajectory Fan Chart</h2>
+        <span class="desc">P10 · P50 · P90 confidence band</span>
+      </div>
+      <div class="fanchart-legend">
+        <div class="legend-item"><span class="legend-swatch band"></span> P10–P90 range</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--teal);height:3px;"></span> P50 median path</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--red);height:2px;border-top:1px dashed var(--red);background:none;border-top-width:2px;"></span> Zero / threshold line</div>
+        <div class="legend-item" id="legendBenchmark" style="display:none;"><span class="legend-swatch" style="background:none;border-top:2px dashed var(--gold);height:0;"></span> Risk-free benchmark</div>
+      </div>
+      <div id="chartLibError" style="display:none;background:rgba(228,87,76,0.12);border:1px solid var(--red);border-radius:8px;padding:14px 16px;margin-bottom:12px;font-size:13px;color:var(--text);">
+        ⚠️ The charting engine failed to initialize (your browser may have blocked script execution on this page). KPIs, the gauge, and the summary still work normally, but the chart area can't render right now. Try refreshing, or open this file in a different browser.
+      </div>
+      <div class="chart-wrap"><canvas id="fanChart"></canvas></div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="card gauge-card">
+        <div class="gauge-title" id="gaugeTitle">RUIN PROBABILITY</div>
+        <div class="gauge-svg-wrap">
+          <svg viewBox="0 0 200 120" width="100%">
+            <path id="gaugeTrack" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="#1B2434" stroke-width="16" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="var(--teal)" stroke-width="16" stroke-linecap="round"
+                  stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+          </svg>
+          <div class="gauge-readout">
+            <div class="pct" id="gaugePct">—</div>
+            <div class="risk-level mono" id="gaugeLevel">—</div>
+          </div>
+        </div>
+        <div class="gauge-subtext" id="gaugeSubtext">Waiting for simulation results…</div>
+      </div>
+
+      <div class="card kpi-list">
+        <div class="kpi">
+          <div class="kpi-label" id="kpi1Label">Median Key Year</div>
+          <div class="kpi-value accent" id="kpi1Value">—</div>
+          <div class="kpi-sub" id="kpi1Sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Terminal Assets, Median (P50)</div>
+          <div class="kpi-value" id="kpi2Value">—</div>
+          <div class="kpi-sub" id="kpi2Sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Terminal Assets, P10 / P90 Range</div>
+          <div class="kpi-value" id="kpi3Value" style="font-size:16px;">—</div>
+          <div class="kpi-sub" id="kpi3Sub">—</div>
+        </div>
+      </div>
+
+      <div class="card summary-card">
+        <div class="summary-label">AUTO-GENERATED INSIGHT</div>
+        <div class="summary-text" id="summaryText">Initializing simulation engine…</div>
+      </div>
+    </div>
+
+    <div class="card" id="snapshotCard" style="display:none; margin-bottom:22px;">
+      <div class="section-heading">
+        <h2>Snapshot Comparison</h2>
+        <span class="desc">Click × in the top-right to remove a snapshot</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px;" id="snapshotTable"></table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:22px;padding-bottom:6px"><div class="section-heading"><h2>Risk Metrics</h2><span class="desc">Terminal-value statistics · tail risk · sampling error</span></div><div class="rgrid" id="riskGrid"></div></div>
+    <div class="card" style="margin-bottom:22px"><div class="section-heading"><h2>Sensitivity &amp; Solver</h2><span class="desc">One-at-a-time shocks · same random seed</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select id="sensMetric" class="text-input" style="width:auto"><option value="p">Event probability</option><option value="m">Median terminal value</option></select><button class="export-btn" id="btnSens">Run sensitivity ▸</button><span class="hint" style="margin:0 0 0 8px">Target event %</span><input id="solveTarget" class="text-input" style="width:64px" value="5"><button class="export-btn" id="btnSolve">Solve annual cash flow ▸</button></div>
+<div class="hint" id="solveOut" style="margin-bottom:8px">Run the tornado to see which assumption moves the result most. The solver finds the withdrawal (or contribution / payment) that hits your target event probability.</div>
+<div class="chart-wrap small" style="height:270px"><canvas id="tornadoChart"></canvas></div></div>
+<div class="card hist-card"><div class="section-heading"><h2>Event Probability Over Time</h2><span class="desc">Share of paths in the risk-event state by year</span></div><div class="chart-wrap small"><canvas id="curveChart"></canvas></div></div>
+    <div class="card hist-card">
+      <div class="section-heading">
+        <h2>Terminal Wealth Histogram</h2>
+        <span class="desc" id="histDesc">Distribution of the year-N terminal value across all simulated paths</span>
+      </div>
+      <div class="chart-wrap small"><canvas id="histChart"></canvas></div>
+    </div>
+
+    <div class="export-bar">
+      <div class="export-note">The exported report card includes the fan chart, ruin-probability gauge, and key metrics — suited for internal reporting, client conversations, or social sharing. All calculations run locally in your browser; no data is uploaded.</div>
+      <div class="export-buttons">
+        <button class="export-btn" id="btnShareLink">🔗 Copy Share Link</button>
+        <button class="export-btn" id="btnExportCsv">⇩ Export CSV Detail</button>
+        <button class="export-btn" id="btnExportPng">⇩ Export PNG Report Card</button>
+        <button class="export-btn" id="btnExportPdf">⇩ Export PDF Report</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="mbar" data-no-i18n>
+  <span class="mb-pct" id="mbPct">—</span>
+  <span class="mb-lvl" id="mbLvl"></span>
+  <button class="export-btn" id="mbBtn" type="button"></button>
+</div>
+
+<noscript><div style="padding:24px;color:#E7ECF3">This tool needs JavaScript. 此工具需要启用 JavaScript。</div></noscript>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/addons.js"></script>
+</body>
+</html>
